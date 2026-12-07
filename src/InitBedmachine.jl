@@ -9,7 +9,7 @@ using Interpolations
 using WAVI
 
 using WAVIConstructor.DataSources
-using WAVIConstructor.DataLoading: load_data, interpolate_to_grid, interpolate_regular_grid_nearest, interpolate_temperature
+using WAVIConstructor.DataLoading: load_data, interpolate_to_grid, interpolate_regular_grid_nearest, interpolate_temperature, basins_on_grid
 
 """
     init_bedmachine(params)
@@ -226,11 +226,11 @@ function load_additional_datasets(Gh, params)
 
     # ── Drainage basins ───────────────────────────────────────────────
     basins_source = get(params, :basins_source, ZwallyBasins())
-    basins_file = get(params, :basins_file, default_path(ZwallyBasins()))
-    basins_data = load_data(basins_source, basins_file)
+    basins_file = get(params, :basins_file, default_path(basins_source))
+    basin_id = basins_on_grid(basins_source, basins_file, Gh)
 
-    if basins_data !== nothing
-        Gh = merge(Gh, (basin_id = interpolate_to_grid(basins_data.xx, basins_data.yy, basins_data.basins, Gh.xx, Gh.yy),))
+    if basin_id !== nothing
+        Gh = merge(Gh, (basin_id = basin_id,))
     else
         @warn "Basin data skipped (source: $(typeof(basins_source))). Using zeros."
         Gh = merge(Gh, (basin_id = zeros(size(Gh.xx)),))

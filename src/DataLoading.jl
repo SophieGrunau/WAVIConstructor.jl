@@ -9,7 +9,7 @@ import DelimitedFiles: readdlm
 
 using WAVIConstructor.DataSources
 
-export load_data, interpolate_to_grid, interpolate_regular_grid_nearest, interpolate_temperature, geotiff_read_axis_only
+export load_data, interpolate_to_grid, interpolate_regular_grid_nearest, interpolate_temperature, geotiff_read_axis_only, basins_on_grid
 
 
 """
@@ -471,6 +471,53 @@ function load_data(::ZwallyBasins, filename::String)
 
         return (xx = xx_zwally, yy = yy_zwally, basins = zwally_basins)
     end
+end
+
+"""
+    basins_on_grid(source, filename, Gh)
+
+Drainage basin ID for every H-grid cell, or `nothing` if the source loads no data.
+
+Point-based sources are loaded with `load_data` and put onto the grid by
+nearest neighbour.
+"""
+function basins_on_grid(source::DataSource, filename::String, Gh)
+    basins_data = load_data(source, filename)
+    basins_data === nothing && return nothing
+    return interpolate_to_grid(basins_data.xx, basins_data.yy, basins_data.basins, Gh.xx, Gh.yy)
+end
+
+"""
+    basins_on_grid(::MouginotBasins, filename, Gh)
+
+Rasterise the Mouginot & Rignot (2019) Greenland basins straight onto the H-grid.
+
+Each cell gets the position in `region_names` of the region its centre lies in,
+or 0 outside all regions. Peripheral ice caps (`NAME` starting with `ICE_CAPS`)
+are left out.
+"""
+function basins_on_grid(source::MouginotBasins, filename::String, Gh)
+    xmin, ymin = Gh.x0, Gh.y0
+    xmax, ymax = Gh.x0 + Gh.nx * Gh.dx, Gh.y0 + Gh.ny * Gh.dy
+
+    basins = zeros(Gh.nx, Gh.ny)
+    ArchGDAL.read(filename) do dataset
+        for (id, region) in enumerate(region_names(source))
+            options = [
+                "-burn", "1",
+                "-where", "SUBREGION1 = '$region' AND NAME NOT LIKE 'ICE_CAPS%'",
+                "-te", string(xmin), string(ymin), string(xmax), string(ymax),
+                "-tr", string(Gh.dx), string(Gh.dy),
+                "-ot", "Byte", "-of", "MEM",
+            ]
+            inside = ArchGDAL.gdalrasterize(dataset, options) do raster
+                ArchGDAL.read(raster, 1)
+            end
+            # GDAL rows run north to south; the H-grid's y runs south to north
+            basins[reverse(inside, dims = 2) .> 0] .= id
+        end
+    end
+    return basins
 end
 
 """

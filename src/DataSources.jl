@@ -11,12 +11,13 @@
 module DataSources
 
 export DataSource, SourceConfig, default_path
+export region_names
 # Category abstract types
 export BedSource, SurfaceTempSource, TemperatureSource, VelocitySource
 export AccumulationSource, DhDtSource, BasinSource
 # Concrete source singletons
 export BedMachineV3, BedMachineGreenland, ALBMAPv1, FrankTemps, BISICLESTemps
-export MEaSUREs, ArthernAccumulation, SmithDhdt, ZwallyBasins
+export MEaSUREs, ArthernAccumulation, SmithDhdt, ZwallyBasins, MouginotBasins
 # Cross-cutting sentinel
 export NoData
 
@@ -108,6 +109,13 @@ default_path(::SmithDhdt) = "Data/Smith_2020_dhdt"
 """Zwally drainage basins."""
 struct ZwallyBasins <: BasinSource end
 default_path(::ZwallyBasins) = "Data/ZwallyBasins.mat"
+
+"""Mouginot & Rignot 2019 Greenland drainage basins (shapefile)."""
+struct MouginotBasins <: BasinSource end
+default_path(::MouginotBasins) = "Data/Greenland_Basins_PS_v1.4.2.shp"
+
+"""Region names in `SUBREGION1`; a region's basin ID is its position in this list."""
+region_names(::MouginotBasins) = ["NO", "NE", "CE", "SE", "SW", "CW", "NW"]
 
 # ── SourceConfig wrapper ──────────────────────────────────────────────
 
