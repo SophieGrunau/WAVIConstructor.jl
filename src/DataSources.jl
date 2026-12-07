@@ -11,7 +11,7 @@
 module DataSources
 
 export DataSource, SourceConfig, default_path
-export region_names
+export region_names, basin_numbers
 # Category abstract types
 export BedSource, SurfaceTempSource, TemperatureSource, VelocitySource
 export AccumulationSource, DhDtSource, BasinSource
@@ -116,6 +116,21 @@ default_path(::MouginotBasins) = "Data/Greenland_Basins_PS_v1.4.2.shp"
 
 """Region names in `SUBREGION1`; a region's basin ID is its position in this list."""
 region_names(::MouginotBasins) = ["NO", "NE", "CE", "SE", "SW", "CW", "NW"]
+
+"""
+    basin_numbers(source, basins)
+
+Basin IDs for the chosen basins: numbers pass through, region names become
+their position in `region_names(source)`.
+"""
+basin_numbers(::Union{BasinSource, NoData}, ids::AbstractVector{<:Integer}) = ids
+
+function basin_numbers(source::BasinSource, names::AbstractVector{<:AbstractString})
+    regions = region_names(source)
+    unknown = setdiff(names, regions)
+    isempty(unknown) || error("Unknown regions $(unknown); choose from $(regions).")
+    return [findfirst(==(name), regions) for name in names]
+end
 
 # ── SourceConfig wrapper ──────────────────────────────────────────────
 

@@ -32,7 +32,7 @@ Use `NoData()` for optional categories you want to skip.
 
 ## Grid Parameters
 - `dx::Float64`: Grid spacing in metres
-- `basin_ids`: Basin IDs to include (can be range or array)
+- `basin_ids`: Basin IDs (range or array), or region names for sources that have them (e.g. `["CE"]`)
 
 ## Output Parameters
 - `output_path::String`: Output directory for data files
@@ -59,7 +59,7 @@ Base.@kwdef struct ConstructorParams
 
     # ── Grid parameters ──────────────────────────────────────────────
     dx::Float64 = 10000.0
-    basin_ids::Union{UnitRange{Int}, Vector{Int}, AbstractVector{Int}} = 1:27
+    basin_ids::Union{AbstractVector{<:Integer}, AbstractVector{<:AbstractString}} = 1:27
 
     # ── Output parameters ────────────────────────────────────────────
     output_path::String = "wavi_input"
