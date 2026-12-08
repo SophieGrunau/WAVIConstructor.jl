@@ -6,11 +6,50 @@ using MAT
 using NearestNeighbors
 using Interpolations
 import DelimitedFiles: readdlm
+import Dates: yearmonth, year
 
 using WAVIConstructor.DataSources
 
 export load_data, interpolate_to_grid, interpolate_regular_grid_nearest, interpolate_temperature, geotiff_read_axis_only, basins_on_grid
 
+# ── Time selection ───────────────────────────────────────────────────
+
+"""
+    select_time(data, times, time, reduction; dim = ndims(data), by = yearmonth)
+
+Reduce `data` to one field for the chosen `time`, dropping the time dimension `dim`.
+
+- `times`: the time of each step along `dim`, or `nothing` if `data` has no time dimension.
+- `time`: `Date(2015, 7)` (one month), `(Date(2000, 1), Date(2009, 12))` (timeframe,
+  both ends included) or `nothing`.
+- `reduction`: `:mean` or `:sum` over all matching steps.
+- `by`: what counts as a match: `yearmonth` (default) or `year`.
+
+No time dimension, or a single step: `data` is used as is. Otherwise every step whose
+`by(t)` lies within the chosen time is read, one step at a time, and reduced. `data` can
+be an array or an NCDatasets variable; only the matching steps are read from disk.
+"""
+function select_time(data, times, time, reduction::Symbol; dim::Integer = ndims(data), by = yearmonth)
+    reduction in (:mean, :sum) || error("reduction must be :mean or :sum, got :$(reduction)")
+    times === nothing && return Array(data)
+    length(times) == 1 && return dropdims(Array(data); dims = dim)
+
+    time === nothing && error("The data has $(length(times)) time steps ($(first(times)) to $(last(times))); choose one with `time`.")
+    first_time, last_time = time isa Tuple ? time : (time, time)
+    if by(first_time) < by(first(times)) || by(last_time) > by(last(times))
+        error("Chosen time $(first_time) to $(last_time) is outside the data ($(first(times)) to $(last(times))).")
+    end
+    steps = findall(t -> by(first_time) <= by(t) <= by(last_time), times)
+    isempty(steps) && error("No time steps between $(first_time) and $(last_time).")
+    @info "Using $(length(steps)) time steps, $(times[first(steps)]) to $(times[last(steps)]) ($(reduction))"
+
+    total = nothing
+    for i in steps
+        step = data[ntuple(d -> d == dim ? i : Colon(), ndims(data))...]
+        total = total === nothing ? float.(step) : total .+ step
+    end
+    return reduction == :mean ? total ./ length(steps) : total
+end
 
 """
     load_data(::ALBMAPv1, filename::String)
