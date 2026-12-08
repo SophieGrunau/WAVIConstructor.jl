@@ -451,14 +451,15 @@ function load_data(::SmithDhdt, smith_dir::String; grnd_file = nothing, flt_file
 end
 
 """
-    load_data(::ArthernAccumulation, filename::String)
+    load_data(::ArthernAccumulation, filename::String; time = nothing)
 
-Load Arthern accumulation data from a text file.
+Load Arthern accumulation data from a text file. `time` is not used: the map has
+no time dimension.
 
 # Returns
 A `NamedTuple`: `(x, y, acc)` — only the fields used downstream.
 """
-function load_data(::ArthernAccumulation, filename::String)
+function load_data(::ArthernAccumulation, filename::String; time = nothing)
     # Read the file content, handling potential Windows line endings
     content = read(filename, String)
     content = replace(content, "\r\n" => "\n")  # Convert Windows to Unix line endings

@@ -214,8 +214,8 @@ Load accumulation, basin, and surface temperature data via dispatch on source ty
 function load_additional_datasets(Gh, params)
     # ── Accumulation ──────────────────────────────────────────────────
     acc_source = get(params, :accumulation_source, ArthernAccumulation())
-    acc_file = get(params, :accumulation_file, default_path(ArthernAccumulation()))
-    acc_data = load_data(acc_source, acc_file)
+    acc_file = get(params, :accumulation_file, default_path(acc_source))
+    acc_data = load_data(acc_source, acc_file; time = get(params, :time, nothing))
 
     if acc_data !== nothing
         Gh = merge(Gh, (a_Arthern = interpolate_to_grid(acc_data.x, acc_data.y, acc_data.acc, Gh.xx, Gh.yy),))
