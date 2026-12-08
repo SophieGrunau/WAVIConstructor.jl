@@ -236,15 +236,15 @@ function load_additional_datasets(Gh, params)
         Gh = merge(Gh, (basin_id = zeros(size(Gh.xx)),))
     end
 
-    # ── Surface temperature / mean-annual temperature (ALBMAP) ────────
+    # ── Surface temperature (mean annual) ─────────────────────────────
     geom_source = get(params, :surface_temp_source, ALBMAPv1())
-    geom_file = get(params, :surface_temp_file, default_path(ALBMAPv1()))
+    geom_file = get(params, :surface_temp_file, default_path(geom_source))
 
     if geom_source isa NoData
-        error("Surface temperature source (e.g. ALBMAP) is required and cannot be NoData.")
+        error("Surface temperature source is required and cannot be NoData.")
     end
 
-    geom_data = load_data(geom_source, geom_file)
+    geom_data = load_data(geom_source, geom_file; time = get(params, :time, nothing))
     Gh = merge(Gh, (Tma = interpolate_to_grid(geom_data.xx[:], geom_data.yy[:], geom_data.Tma[:], Gh.xx, Gh.yy),))
 
     return Gh

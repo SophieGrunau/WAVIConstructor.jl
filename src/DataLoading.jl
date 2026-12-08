@@ -79,15 +79,16 @@ end
 # ── Loaders (one load_data method per source) ────────────────────────
 
 """
-    load_data(::ALBMAPv1, filename::String)
+    load_data(::ALBMAPv1, filename::String; time = nothing)
 
-Load and process the ALBMAP NetCDF file.
+Load and process the ALBMAP NetCDF file. `time` is not used: the map has no time
+dimension.
 
 # Returns
 A `NamedTuple` with grid, surface, and temperature fields:
   `(dx, dy, nx, ny, x0, y0, xx, yy, h, s, b, firn, Tma, a_Arthern, a_vdBerg, surfType)`
 """
-function load_data(::ALBMAPv1, filename::String)
+function load_data(::ALBMAPv1, filename::String; time = nothing)
     data = Dict()
     ds = NCDataset(filename)
     for var in keys(ds)
