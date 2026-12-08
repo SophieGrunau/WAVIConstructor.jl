@@ -17,7 +17,7 @@ export BedSource, SurfaceTempSource, TemperatureSource, VelocitySource
 export AccumulationSource, DhDtSource, BasinSource
 # Concrete source singletons
 export BedMachineV3, BedMachineGreenland, ALBMAPv1, FrankTemps, BISICLESTemps
-export MEaSUREs, ArthernAccumulation, SmithDhdt, ZwallyBasins, MouginotBasins
+export MEaSUREs, ArthernAccumulation, CISSEMBEL, SmithDhdt, ZwallyBasins, MouginotBasins
 # Cross-cutting sentinel
 export NoData
 
@@ -101,6 +101,10 @@ default_path(::MEaSUREs) = "Data/Antarctica_ice_velocity_2014_2015_1km_v01.nc"
 """Arthern AMSR accumulation map."""
 struct ArthernAccumulation <: AccumulationSource end
 default_path(::ArthernAccumulation) = "Data/amsr_accumulation_map.txt"
+
+"""CISSEMBEL surface mass balance (DMI, ERA5-HCLIM forcing): folder of yearly files."""
+struct CISSEMBEL <: AccumulationSource end
+default_path(::CISSEMBEL) = "Data/CISSEMBEL"
 
 """Smith et al. 2020 dh/dt elevation-change rates."""
 struct SmithDhdt <: DhDtSource end

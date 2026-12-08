@@ -514,6 +514,36 @@ function load_data(::ArthernAccumulation, filename::String)
 end
 
 """
+    load_data(::CISSEMBEL, folder::String; time = nothing)
+
+Load CISSEMBEL surface mass balance (DMI): the yearly files
+`era5_hclim_cissembel_smb_<year>_6h_GrIS.nc` in `folder`, opened together along time.
+
+`smb` (kg m⁻² s⁻¹, 6-hourly means) is averaged over the chosen `time` and converted to
+m ice/yr. The files have only 2D `lat`/`lon`, so the cells are projected to EPSG:3413
+and returned as scattered points. Cells outside the ice-sheet mask are `NaN`.
+
+# Returns
+A `NamedTuple`: `(x, y, acc)`, like the other accumulation sources.
+"""
+function load_data(::CISSEMBEL, folder::String; time = nothing)
+    files = filter(f -> startswith(basename(f), "era5_hclim_cissembel_smb_") && endswith(f, ".nc"), readdir(folder; join = true))
+    isempty(files) && error("No CISSEMBEL files (era5_hclim_cissembel_smb_<year>_6h_GrIS.nc) in $(folder).")
+
+    smb, lon, lat = NCDataset(files, aggdim = "time") do ds
+        units = ds["smb"].attrib["units"]
+        units == "kg m-2 s-1" || error("Expected smb in kg m-2 s-1, got $(units).")
+        select_time(ds["smb"], ds["time"][:], time, :mean), ds["lon"][:, :], ds["lat"][:, :]
+    end
+
+    # kg m⁻² s⁻¹ → m ice/yr (ice density as in ConstructorParams)
+    seconds_per_year = 365.25 * 24 * 3600
+    acc = coalesce.(smb, NaN) .* seconds_per_year ./ 918.0
+    x, y = project_lonlat(lon, lat, 3413)
+    return (x = vec(x), y = vec(y), acc = vec(acc))
+end
+
+"""
     load_data(::ZwallyBasins, filename::String)
 
 Load Zwally drainage basins from a MATLAB .mat file.
