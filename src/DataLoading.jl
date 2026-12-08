@@ -51,6 +51,33 @@ function select_time(data, times, time, reduction::Symbol; dim::Integer = ndims(
     return reduction == :mean ? total ./ length(steps) : total
 end
 
+# ── Projection ───────────────────────────────────────────────────────
+
+"""
+    project_lonlat(lon, lat, epsg)
+
+Project longitude/latitude (degrees, WGS84) to the projected CRS `epsg` (e.g. 3413).
+Returns `(x, y)` in metres, the same shape as `lon`.
+"""
+function project_lonlat(lon, lat, epsg::Integer)
+    x = similar(lon, Float64)
+    y = similar(lat, Float64)
+    ArchGDAL.importEPSG(4326; order = :trad) do source
+        ArchGDAL.importEPSG(epsg; order = :trad) do target
+            ArchGDAL.createcoordtrans(source, target) do transform
+                for i in eachindex(lon, lat)
+                    point = ArchGDAL.createpoint(lon[i], lat[i])
+                    ArchGDAL.transform!(point, transform)
+                    x[i], y[i] = ArchGDAL.getx(point, 0), ArchGDAL.gety(point, 0)
+                end
+            end
+        end
+    end
+    return x, y
+end
+
+# ── Loaders (one load_data method per source) ────────────────────────
+
 """
     load_data(::ALBMAPv1, filename::String)
 
@@ -582,6 +609,8 @@ function load_data(::FrankTemps, filename::String)
         )
     end
 end
+
+# ── Interpolation ────────────────────────────────────────────────────
 
 """
     interpolate_regular_grid_nearest(xs, ys, values, xi, yi)
