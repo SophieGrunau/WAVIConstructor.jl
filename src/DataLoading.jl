@@ -10,7 +10,7 @@ import Dates: Date, yearmonth, year
 
 using WAVIConstructor.DataSources
 
-export load_data, interpolate_to_grid, interpolate_regular_grid_nearest, interpolate_temperature, geotiff_read_axis_only, basins_on_grid
+export load_data, interpolate_to_grid, interpolate_regular_grid_nearest, interpolate_temperature, geotiff_read_axis_only, basins_on_grid, dhdt_on_grid
 
 # ── Time selection ───────────────────────────────────────────────────
 
@@ -392,15 +392,16 @@ function geotiff_read_axis_only(filename::String; pixel_subset = nothing, map_su
 end
 
 """
-    load_data(::SmithDhdt, smith_dir::String; grnd_file=nothing, flt_file=nothing)
+    load_data(::SmithDhdt, smith_dir::String; grnd_file=nothing, flt_file=nothing, time=nothing)
 
 Load dh/dt (elevation/thickness change) data from Smith et al. 2020 GeoTIFF files.
+`time` is not used: the maps have no time dimension.
 
 # Returns
 A `NamedTuple`: `(grnd_xx, grnd_yy, grnd_dhdt, flt_xx, flt_yy, flt_dhdt)`,
 or `nothing` if the files cannot be found.
 """
-function load_data(::SmithDhdt, smith_dir::String; grnd_file = nothing, flt_file = nothing)
+function load_data(::SmithDhdt, smith_dir::String; grnd_file = nothing, flt_file = nothing, time = nothing)
     # Helper function to load a single file
     function load_single_file(filename)
         dhdt_raw = ArchGDAL.read(filename) do dataset
@@ -504,6 +505,51 @@ function load_data(::ESACCIDhdt, filename::String; time = nothing)
     xx = [xi for xi in x, yj in y]
     yy = [yj for xi in x, yj in y]
     return (x = vec(xx), y = vec(yy), dhdt = vec(Float64.(coalesce.(sec, NaN))))
+end
+
+"""
+    dhdt_on_grid(::SmithDhdt, smith_data, Gh)
+
+Put Smith et al. 2020 dh/dt onto the H-grid. It comes as two products: floating cells
+(`surfType == 2`) take the floating one, grounded cells (`surfType == 1` or `4`) the
+grounded one, all other cells 0.
+"""
+function dhdt_on_grid(::SmithDhdt, smith_data, Gh)
+    # Interpolate grounded data
+    fdhdt_grnd = .!isnan.(smith_data.grnd_dhdt)
+    dhdt_grnd = interpolate_to_grid(
+        smith_data.grnd_xx[fdhdt_grnd][:],
+        smith_data.grnd_yy[fdhdt_grnd][:],
+        smith_data.grnd_dhdt[fdhdt_grnd][:],
+        Gh.xx, Gh.yy
+    )
+
+    # Interpolate floating data
+    fdhdt_flt = .!isnan.(smith_data.flt_dhdt)
+    dhdt_flt = interpolate_to_grid(
+        smith_data.flt_xx[fdhdt_flt][:],
+        smith_data.flt_yy[fdhdt_flt][:],
+        smith_data.flt_dhdt[fdhdt_flt][:],
+        Gh.xx, Gh.yy
+    )
+
+    # Combine based on surfType: floating (2) uses flt, grounded (1 or 4) uses grnd
+    dhdt = zeros(size(Gh.surfType))
+    dhdt[Gh.surfType .== 2] .= dhdt_flt[Gh.surfType .== 2]
+    dhdt[(Gh.surfType .== 1) .| (Gh.surfType .== 4)] .= dhdt_grnd[(Gh.surfType .== 1) .| (Gh.surfType .== 4)]
+    return dhdt
+end
+
+"""
+    dhdt_on_grid(::ESACCIDhdt, dhdt_data, Gh)
+
+Put ESA CCI dh/dt onto the H-grid. One product for all ice: grounded and floating
+cells (`surfType` 1 or 2) take the nearest value, all other cells 0.
+"""
+function dhdt_on_grid(::ESACCIDhdt, dhdt_data, Gh)
+    on_grid = interpolate_to_grid(dhdt_data.x, dhdt_data.y, dhdt_data.dhdt, Gh.xx, Gh.yy)
+    ice = (Gh.surfType .== 1) .| (Gh.surfType .== 2)
+    return ifelse.(ice, on_grid, 0.0)
 end
 
 """

@@ -9,7 +9,7 @@ using Interpolations
 using WAVI
 
 using WAVIConstructor.DataSources
-using WAVIConstructor.DataLoading: load_data, interpolate_to_grid, interpolate_regular_grid_nearest, interpolate_temperature, basins_on_grid
+using WAVIConstructor.DataLoading: load_data, interpolate_to_grid, interpolate_regular_grid_nearest, interpolate_temperature, basins_on_grid, dhdt_on_grid
 
 """
     init_bedmachine(params)
@@ -120,36 +120,13 @@ function init_bedmachine(params)
         )
     )
 
-    # Load dhdt data via dispatch
+    # ── dh/dt ─────────────────────────────────────────────────────────
     dhdt_source = get(params, :dhdt_source, SmithDhdt())
-    dhdt_file = get(params, :dhdt_file, default_path(SmithDhdt()))
-    smith_data = load_data(dhdt_source, dhdt_file)
+    dhdt_file = get(params, :dhdt_file, default_path(dhdt_source))
+    dhdt_data = load_data(dhdt_source, dhdt_file; time = get(params, :time, nothing))
 
-    if smith_data !== nothing
-        # Interpolate grounded data
-        fdhdt_grnd = .!isnan.(smith_data.grnd_dhdt)
-        dhdt_grnd = interpolate_to_grid(
-            smith_data.grnd_xx[fdhdt_grnd][:],
-            smith_data.grnd_yy[fdhdt_grnd][:],
-            smith_data.grnd_dhdt[fdhdt_grnd][:],
-            Gh.xx, Gh.yy
-        )
-
-        # Interpolate floating data
-        fdhdt_flt = .!isnan.(smith_data.flt_dhdt)
-        dhdt_flt = interpolate_to_grid(
-            smith_data.flt_xx[fdhdt_flt][:],
-            smith_data.flt_yy[fdhdt_flt][:],
-            smith_data.flt_dhdt[fdhdt_flt][:],
-            Gh.xx, Gh.yy
-        )
-
-        # Combine based on surfType: floating (2) uses flt, grounded (1 or 4) uses grnd
-        dhdt = zeros(size(Gh.surfType))
-        dhdt[Gh.surfType .== 2] .= dhdt_flt[Gh.surfType .== 2]
-        dhdt[(Gh.surfType .== 1) .| (Gh.surfType .== 4)] .= dhdt_grnd[(Gh.surfType .== 1) .| (Gh.surfType .== 4)]
-
-        Gh = merge(Gh, (dhdt = dhdt,))
+    if dhdt_data !== nothing
+        Gh = merge(Gh, (dhdt = dhdt_on_grid(dhdt_source, dhdt_data, Gh),))
     else
         # NoData or files not found — use zeros
         Gh = merge(Gh, (dhdt = zeros(size(Gh.surfType)),))
