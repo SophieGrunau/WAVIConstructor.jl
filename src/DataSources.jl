@@ -16,7 +16,7 @@ export region_names, basin_numbers
 export BedSource, SurfaceTempSource, TemperatureSource, VelocitySource
 export AccumulationSource, DhDtSource, BasinSource
 # Concrete source singletons
-export BedMachineV3, BedMachineGreenland, ALBMAPv1, CARRA2SkinTemp, FrankTemps, BISICLESTemps
+export BedMachineV3, BedMachineGreenland, ALBMAPv1, CARRA2SkinTemp, FrankTemps, BISICLESTemps, SurfaceTempColumn
 export MEaSUREs, ArthernAccumulation, CISSEMBEL, SmithDhdt, ZwallyBasins, MouginotBasins
 # Cross-cutting sentinel
 export NoData
@@ -97,6 +97,10 @@ default_path(::FrankTemps) = "Data/FranksTemps.mat"
 """BISICLES 3-D temperature field (NetCDF, 8 km)."""
 struct BISICLESTemps <: TemperatureSource end
 default_path(::BISICLESTemps) = "Data/antarctica-bisicles-xyzT-8km.nc"
+
+"""Placeholder 3-D temperature: the mean annual surface temperature at every sigma level (no file)."""
+struct SurfaceTempColumn <: TemperatureSource end
+default_path(::SurfaceTempColumn) = ""
 
 """MEaSUREs Antarctic ice velocity."""
 struct MEaSUREs <: VelocitySource end

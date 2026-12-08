@@ -843,6 +843,28 @@ function interpolate_temperature(::BISICLESTemps, temp_data, Gh)
     return temperature, sigmas
 end
 
+"""
+    load_data(::SurfaceTempColumn, ::String)
+
+No file: the placeholder is built from the surface temperature in
+`interpolate_temperature`.
+"""
+load_data(::SurfaceTempColumn, ::String) = nothing
+
+"""
+    interpolate_temperature(::SurfaceTempColumn, temp_data, Gh)
+
+Placeholder 3-D temperature: the mean annual surface temperature `Gh.Tma` at every
+sigma level (0, 0.1, …, 1), capped at 273.15 K because ice can't be warmer than its
+melting point. Every level is the same, so the sigma direction doesn't matter.
+"""
+function interpolate_temperature(::SurfaceTempColumn, temp_data, Gh)
+    sigmas = collect(0.0:0.1:1.0)
+    column = min.(Gh.Tma, 273.15)
+    temperature = repeat(reshape(column, 1, size(column)...), length(sigmas), 1, 1)
+    return temperature, sigmas
+end
+
 # ── NoData fallback methods ───────────────────────────────────────────
 
 """
