@@ -17,7 +17,7 @@ export BedSource, SurfaceTempSource, TemperatureSource, VelocitySource
 export AccumulationSource, DhDtSource, BasinSource
 # Concrete source singletons
 export BedMachineV3, BedMachineGreenland, ALBMAPv1, CARRA2SkinTemp, FrankTemps, BISICLESTemps, SurfaceTempColumn
-export MEaSUREs, ArthernAccumulation, CISSEMBEL, SmithDhdt, ZwallyBasins, MouginotBasins
+export MEaSUREs, ArthernAccumulation, CISSEMBEL, SmithDhdt, ESACCIDhdt, ZwallyBasins, MouginotBasins
 # Cross-cutting sentinel
 export NoData
 
@@ -117,6 +117,10 @@ default_path(::CISSEMBEL) = "Data/CISSEMBEL"
 """Smith et al. 2020 dh/dt elevation-change rates."""
 struct SmithDhdt <: DhDtSource end
 default_path(::SmithDhdt) = "Data/Smith_2020_dhdt"
+
+"""ESA CCI Greenland surface elevation change (DTU), 5-year windows moving yearly."""
+struct ESACCIDhdt <: DhDtSource end
+default_path(::ESACCIDhdt) = "Data/CCI_GrIS_RA_SEC_5km_Vers3.0_20240531.nc"
 
 """Zwally drainage basins."""
 struct ZwallyBasins <: BasinSource end

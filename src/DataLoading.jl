@@ -481,6 +481,32 @@ function load_data(::SmithDhdt, smith_dir::String; grnd_file = nothing, flt_file
 end
 
 """
+    load_data(::ESACCIDhdt, filename::String; time = nothing)
+
+Load ESA CCI surface elevation change `SEC` (m/yr), 5-year windows moving by one year.
+
+Each window is placed at its midpoint and chosen by year (`Date(2015, 7)` → the window
+with its midpoint in 2015, i.e. 2013–2017); a timeframe averages the windows with
+midpoints inside it. The grid is EPSG:3413 (checked against the file's `crs`), with 1D
+`x`/`y` at cell centres. Cells without data are `NaN`.
+
+# Returns
+A `NamedTuple`: `(x, y, dhdt)` as scattered points.
+"""
+function load_data(::ESACCIDhdt, filename::String; time = nothing)
+    sec, x, y = NCDataset(filename) do ds
+        units = ds["SEC"].attrib["units"]
+        units == "m/year" || error("Expected SEC in m/year, got $(units).")
+        epsg = ds["crs"].attrib["EPSG"]
+        epsg == "3413" || error("Expected EPSG:3413, got EPSG:$(epsg).")
+        select_time(ds["SEC"], ds["time"][:], time, :mean; dim = 1, by = year), Float64.(ds["x"][:]), Float64.(ds["y"][:])
+    end
+    xx = [xi for xi in x, yj in y]
+    yy = [yj for xi in x, yj in y]
+    return (x = vec(xx), y = vec(yy), dhdt = vec(Float64.(coalesce.(sec, NaN))))
+end
+
+"""
     load_data(::ArthernAccumulation, filename::String; time = nothing)
 
 Load Arthern accumulation data from a text file. `time` is not used: the map has
