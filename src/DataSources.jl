@@ -16,7 +16,7 @@ export region_names, basin_numbers
 export BedSource, SurfaceTempSource, TemperatureSource, VelocitySource
 export AccumulationSource, DhDtSource, BasinSource
 # Concrete source singletons
-export BedMachineV3, BedMachineGreenland, ALBMAPv1, FrankTemps, BISICLESTemps
+export BedMachineV3, BedMachineGreenland, ALBMAPv1, CARRA2SkinTemp, FrankTemps, BISICLESTemps
 export MEaSUREs, ArthernAccumulation, CISSEMBEL, SmithDhdt, ZwallyBasins, MouginotBasins
 # Cross-cutting sentinel
 export NoData
@@ -85,6 +85,10 @@ default_path(::BedMachineGreenland) = "Data/BedMachineGreenland-v7.nc"
 """ALBMAP v1 Antarctic mean-annual surface temperature."""
 struct ALBMAPv1 <: SurfaceTempSource end
 default_path(::ALBMAPv1) = "Data/ALBMAPv1.nc"
+
+"""CARRA2 monthly skin temperature (Copernicus), as mean annual surface temperature."""
+struct CARRA2SkinTemp <: SurfaceTempSource end
+default_path(::CARRA2SkinTemp) = "Data/carra_skin_temp_1985_2025_monthly_greenland.nc"
 
 """Frank 3-D temperature field (.mat)."""
 struct FrankTemps <: TemperatureSource end

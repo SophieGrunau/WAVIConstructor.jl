@@ -6,7 +6,7 @@ using MAT
 using NearestNeighbors
 using Interpolations
 import DelimitedFiles: readdlm
-import Dates: yearmonth, year
+import Dates: Date, yearmonth, year
 
 using WAVIConstructor.DataSources
 
@@ -132,6 +132,35 @@ function load_data(::ALBMAPv1, filename::String)
     )
 end
 
+"""
+    load_data(::CARRA2SkinTemp, filename::String; time = nothing)
+
+Load CARRA2 monthly skin temperature `skt` (K) as mean annual surface temperature.
+
+`time` is widened to whole years (July 2025 → 2025; 03/2024–04/2025 → 2024–2025), so the
+result is always a mean annual temperature; the whole years must be in the file. The file
+has only 2D `latitude`/`longitude`, so the cells are projected to EPSG:3413 and returned
+as scattered points. Cells without data are `NaN`.
+
+# Returns
+A `NamedTuple`: `(xx, yy, Tma)`, like ALBMAP.
+"""
+function load_data(::CARRA2SkinTemp, filename::String; time = nothing)
+    whole_years = nothing
+    if time !== nothing
+        first_time, last_time = time isa Tuple ? time : (time, time)
+        whole_years = (Date(year(first_time), 1), Date(year(last_time), 12))
+    end
+
+    Tma, lon, lat = NCDataset(filename) do ds
+        units = ds["skt"].attrib["units"]
+        units == "K" || error("Expected skt in K, got $(units).")
+        select_time(ds["skt"], ds["time"][:], whole_years, :mean), ds["longitude"][:, :], ds["latitude"][:, :]
+    end
+
+    xx, yy = project_lonlat(lon, lat, 3413)
+    return (xx = vec(xx), yy = vec(yy), Tma = vec(Float64.(coalesce.(Tma, NaN))))
+end
 
 """
     load_data(::BedMachineV3, filename::String)
